@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'screens/cadastro_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/historico_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/movimentacao_screen.dart';
+import 'screens/orcamento_screen.dart';
+import 'screens/perfil_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -23,6 +27,10 @@ class MeuSaldoApp extends StatelessWidget {
         '/': (_) => const LoginScreen(),
         '/cadastro': (_) => const CadastroScreen(),
         '/dashboard': (_) => const DashboardScreen(),
+        '/movimentacao': (_) => const MovimentacaoScreen(),
+        '/historico': (_) => const HistoricoScreen(),
+        '/orcamento': (_) => const OrcamentoScreen(),
+        '/perfil': (_) => const PerfilScreen(),
       },
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
+import '../widgets/app_bottom_nav.dart';
 
 /// Gasto por categoria (dados fixos por enquanto, como no protótipo).
 class Gasto {
@@ -19,15 +21,6 @@ const _gastos = [
   Gasto('💊', 'Saúde', 200, 750),
 ];
 
-String formatarReal(double valor, {bool centavos = true}) {
-  final partes = valor.toStringAsFixed(2).split('.');
-  final inteiro = partes[0].replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+$)'),
-    (m) => '${m[1]}.',
-  );
-  return centavos ? 'R\$ $inteiro,${partes[1]}' : 'R\$ $inteiro';
-}
-
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -36,8 +29,6 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  int _abaAtual = 0;
-
   static const double _entradas = 3800;
   static const double _saidas = 2050;
 
@@ -68,6 +59,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 12),
             for (final g in _gastos) _linhaGasto(g),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton(
+                onPressed: () => Navigator.pushNamed(context, '/historico'),
+                child: const Text(
+                  'Ver histórico completo',
+                  style: TextStyle(
+                    decoration: TextDecoration.underline,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -77,7 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
             child: ElevatedButton(
-              onPressed: _emBreve,
+              onPressed: () => Navigator.pushNamed(context, '/movimentacao'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryDark,
                 side: BorderSide.none,
@@ -85,25 +89,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: const Text('+ Adicionar movimentação'),
             ),
           ),
-          NavigationBar(
-            selectedIndex: _abaAtual,
-            backgroundColor: Colors.white,
-            height: 64,
-            onDestinationSelected: (i) {
-              setState(() => _abaAtual = i);
-              if (i != 0) _emBreve();
-            },
-            destinations: const [
-              NavigationDestination(
-                  icon: Icon(Icons.home_outlined), label: 'Início'),
-              NavigationDestination(
-                  icon: Icon(Icons.bar_chart), label: 'Relatórios'),
-              NavigationDestination(
-                  icon: Icon(Icons.add_circle_outline), label: 'Adicionar'),
-              NavigationDestination(
-                  icon: Icon(Icons.person_outline), label: 'Perfil'),
-            ],
-          ),
+          const AppBottomNav(currentIndex: 0),
         ],
       ),
     );
