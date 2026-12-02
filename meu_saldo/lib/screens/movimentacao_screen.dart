@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/movimentacoes_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/labeled_field.dart';
 
@@ -48,7 +49,21 @@ class _MovimentacaoScreenState extends State<MovimentacaoScreen> {
 
   void _salvar() {
     if (_formKey.currentState!.validate()) {
-      // Por enquanto não há backend: só confirma e volta pra tela anterior.
+      final valor =
+          double.tryParse(_valorController.text.replaceAll(',', '.')) ?? 0;
+
+      // Por enquanto não há banco de dados: fica guardado em memória,
+      // compartilhado com o Dashboard e o Histórico enquanto o app está aberto.
+      MovimentacoesStore.instance.adicionar(
+        Movimentacao(
+          categoria: _isDespesa ? _categoria : 'Receita',
+          descricao: _descricaoController.text.trim(),
+          valor: valor,
+          tipo: _isDespesa ? TipoMovimentacao.despesa : TipoMovimentacao.receita,
+          data: _data,
+        ),
+      );
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Movimentação salva!')),
       );

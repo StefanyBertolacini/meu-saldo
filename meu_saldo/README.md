@@ -14,7 +14,11 @@ Protótipo no Figma: [Meu Saldo - Protótipo](https://www.figma.com/design/msZd4
 - [x] Orçamento (limite por categoria, com barra de progresso e ajuste)
 - [x] Perfil (dados do usuário e opções da conta)
 
-> Nesta etapa os dados são fixos (mock). Ainda não há banco de dados nem autenticação real.
+> Nesta etapa os dados de exemplo (histórico, gastos por categoria) são fixos (mock). Uma movimentação cadastrada em "Nova movimentação" fica guardada em memória (`lib/services/movimentacoes_store.dart`) e já aparece no Dashboard e no Histórico enquanto o app está aberto — mas ainda não há banco de dados nem autenticação real, então ela se perde ao fechar o app.
+
+## Integração com API externa
+
+O Dashboard busca a cotação do dólar (USD → BRL) em tempo real na API pública [exchangerate-api.com](https://www.exchangerate-api.com) (`lib/services/cotacao_service.dart`), cumprindo o requisito de integração com API externa.
 
 ## Como rodar
 

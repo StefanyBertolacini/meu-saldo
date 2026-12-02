@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/cotacao_service.dart';
+import '../services/movimentacoes_store.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/app_bottom_nav.dart';
@@ -29,8 +31,33 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  static const double _entradas = 3800;
-  static const double _saidas = 2050;
+  static const double _entradasBase = 3800;
+  static const double _saidasBase = 2050;
+
+  double? _cotacaoDolar;
+  bool _carregandoCotacao = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarCotacaoDolar();
+  }
+
+  Future<void> _carregarCotacaoDolar() async {
+    try {
+      final valor = await CotacaoService.buscarCotacaoDolar();
+      if (!mounted) return;
+      setState(() {
+        _cotacaoDolar = valor;
+        _carregandoCotacao = false;
+      });
+    } catch (_) {
+      // Sem internet ou API fora do ar: a tela continua funcionando normal,
+      // só sem mostrar a cotação.
+      if (!mounted) return;
+      setState(() => _carregandoCotacao = false);
+    }
+  }
 
   void _emBreve() {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -40,58 +67,75 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            _cabecalho(),
-            const SizedBox(height: 16),
-            _cardSaldo(),
-            const SizedBox(height: 28),
-            const Text(
-              'Gastos do mês',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            const Text(
-              'Gastos por categoria',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            for (final g in _gastos) _linhaGasto(g),
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.pushNamed(context, '/historico'),
-                child: const Text(
-                  'Ver histórico completo',
-                  style: TextStyle(
-                    decoration: TextDecoration.underline,
-                    fontWeight: FontWeight.w600,
+    return ListenableBuilder(
+      listenable: MovimentacoesStore.instance,
+      builder: (context, _) {
+        final entradas =
+            _entradasBase + MovimentacoesStore.instance.entradasAdicionadas;
+        final saidas =
+            _saidasBase + MovimentacoesStore.instance.saidasAdicionadas;
+        final gastosAdicionados =
+            MovimentacoesStore.instance.gastosAdicionadosPorCategoria;
+
+        return Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                _cabecalho(),
+                const SizedBox(height: 16),
+                _cardSaldo(entradas, saidas),
+                const SizedBox(height: 12),
+                _cardCotacao(),
+                const SizedBox(height: 16),
+                const Text(
+                  'Gastos do mês',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const Text(
+                  'Gastos por categoria',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                for (final g in _gastos)
+                  _linhaGasto(g, gastosAdicionados[g.categoria] ?? 0),
+                const SizedBox(height: 4),
+                Center(
+                  child: TextButton(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, '/historico'),
+                    child: const Text(
+                      'Ver histórico completo',
+                      style: TextStyle(
+                        decoration: TextDecoration.underline,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-            child: ElevatedButton(
-              onPressed: () => Navigator.pushNamed(context, '/movimentacao'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryDark,
-                side: BorderSide.none,
-              ),
-              child: const Text('+ Adicionar movimentação'),
+              ],
             ),
           ),
-          const AppBottomNav(currentIndex: 0),
-        ],
-      ),
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: ElevatedButton(
+                  onPressed: () =>
+                      Navigator.pushNamed(context, '/movimentacao'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryDark,
+                    side: BorderSide.none,
+                  ),
+                  child: const Text('+ Adicionar movimentação'),
+                ),
+              ),
+              const AppBottomNav(currentIndex: 0),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -127,8 +171,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _cardSaldo() {
-    const saldo = _entradas - _saidas;
+  Widget _cardSaldo(double entradas, double saidas) {
+    final saldo = entradas - saidas;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
@@ -153,11 +197,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _resumo(Icons.arrow_upward, AppColors.income, 'Entradas',
-                  _entradas),
+                  entradas),
               Container(width: 1, height: 28, color: Colors.white24),
               _resumo(Icons.arrow_downward, AppColors.expense, 'Saídas',
-                  _saidas),
+                  saidas),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Cotação do dólar buscada numa API externa (frankfurter.app).
+  Widget _cardCotacao() {
+    if (_carregandoCotacao) {
+      return const Row(
+        children: [
+          SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 8),
+          Text(
+            'Buscando cotação do dólar...',
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+        ],
+      );
+    }
+
+    if (_cotacaoDolar == null) {
+      // API fora do ar ou sem internet: não quebra a tela, só não mostra nada.
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          const Text('💵', style: TextStyle(fontSize: 16)),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('Dólar hoje',
+                style: TextStyle(fontWeight: FontWeight.w600)),
+          ),
+          Text(
+            formatarReal(_cotacaoDolar!),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -185,7 +276,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _linhaGasto(Gasto g) {
+  Widget _linhaGasto(Gasto g, double extra) {
+    final valor = g.valor + extra;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
@@ -196,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               const SizedBox(width: 8),
               Expanded(child: Text(g.categoria)),
               Text(
-                formatarReal(g.valor, centavos: false),
+                formatarReal(valor, centavos: false),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ],
@@ -205,10 +297,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: (g.valor / g.limite).clamp(0.0, 1.0),
+              value: (valor / g.limite).clamp(0.0, 1.0),
               minHeight: 4,
               backgroundColor: AppColors.track,
-              color: AppColors.bar,
+              color: valor > g.limite ? AppColors.expense : AppColors.bar,
             ),
           ),
         ],
